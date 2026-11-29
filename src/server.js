@@ -19,7 +19,8 @@ from "./repositories/readDBRepo.js";
 //write repo function import
 import
 {
-  addAttendance
+  addAttendances,
+  addStudents
 }
 from './repositories/writeDBRepo.js'
 
@@ -59,18 +60,31 @@ app.get("/api/subjects",async(req,res)=>{
 })
 
 //Mark attendance
-app.post("/api/mark/attendance",async(req,res)=>{
-  const {studentsData,subjectCode,classCode} = req.body
-  
-  //Mark the attendance for each student in the class
-  for(let i=0;i<studentsData.length;i++){
-    const reg = studentsData[i].registerno;
-    const status = studentsData[i].status;
-    await addAttendance(classCode,reg,status,subjectCode);
+app.post("/api/mark/attendance", async (req, res) => {
+  const { studentsData, subjectCode, classCode } = req.body || {};
+
+  if (
+    !Array.isArray(studentsData) ||
+    studentsData.length === 0 ||
+    !classCode ||
+    !subjectCode ||
+    studentsData.some(
+      (student) =>
+        !student ||
+        student.registerno == null ||
+        typeof student.status !== "string" ||
+        !student.status.trim()
+    )
+  ) {
+    return res.status(400).json({ error: "Invalid attendance data" });
   }
 
-  return res.status(201).json({message:"Attendance marked Successfully"});
-})
+  await addAttendances(classCode, subjectCode, studentsData);
+
+  return res.status(201).json({
+    message: "Attendance marked successfully",
+  });
+});
 
 //Is Attendance Already marked?
 app.get("/api/verify/attendance/:subjectCode/:classCode",async(req,res)=>{
@@ -80,6 +94,19 @@ app.get("/api/verify/attendance/:subjectCode/:classCode",async(req,res)=>{
     return res.status(200).json({message:"No attendance marked"});
   }
     return res.status(400).json({message:"Attendance is already marked"});
+})
+
+app.post("/api/admin/add/students",async(req,res)=>{
+  const {students} = req.body || {};
+  if(!Array.isArray(students) || students.length == 0 || 
+    students.some((student)=>{
+      !student || student.registerno == null || !student.email.includes("@")
+    }
+  )){
+    return res.status(400).json({message:"Wrong fomate Add failed"});
+  }
+  await addStudents(students);
+  return res.status(201).json({message:"Students data successfully added to the DB"});
 })
 
 // Catch-all 404

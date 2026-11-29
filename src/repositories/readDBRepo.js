@@ -1,5 +1,5 @@
 //Get data from this repo
-import pool from "../config/connectDB.js";
+import pool from "../db/connectDB.js";
 
 //get class code by departmaent,section and year from db
 async function getClassCode(department,section,year){
