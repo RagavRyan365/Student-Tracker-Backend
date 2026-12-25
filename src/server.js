@@ -3,9 +3,10 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 dotenv.config();
+//routes........
+import admin from "./routes/admin.js";
 
-//Functions from other files
-
+//Functions from other files............
 //read repo function import
 import 
 {
@@ -19,10 +20,9 @@ from "./repositories/readDBRepo.js";
 //write repo function import
 import
 {
-  addAttendances,
-  addStudents
+  addAttendances
 }
-from './repositories/writeDBRepo.js'
+from './repositories/writeDBRepo.js';
 
 
 const app = express();
@@ -31,6 +31,7 @@ const PORT = process.env.PORT || 5000;
 //Middleware
 app.use(express.json());
 app.use(cors());
+app.use("/api/admin",admin);
 
 // Health check route
 app.get('/', (req, res) => {
@@ -94,19 +95,6 @@ app.get("/api/verify/attendance/:subjectCode/:classCode",async(req,res)=>{
     return res.status(200).json({message:"No attendance marked"});
   }
     return res.status(400).json({message:"Attendance is already marked"});
-})
-
-app.post("/api/admin/add/students",async(req,res)=>{
-  const {students} = req.body || {};
-  if(!Array.isArray(students) || students.length == 0 || 
-    students.some((student)=>{
-      !student || student.registerno == null || !student.email.includes("@")
-    }
-  )){
-    return res.status(400).json({message:"Wrong fomate Add failed"});
-  }
-  await addStudents(students);
-  return res.status(201).json({message:"Students data successfully added to the DB"});
 })
 
 // Catch-all 404
