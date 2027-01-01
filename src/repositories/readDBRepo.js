@@ -9,11 +9,11 @@ async function getClassCode(department,section,year){
 }
 
 //get students details by class code from db
-async function getStudentsByClass(classCode){
-    const selectStudentsByClassQuery = "SELECT name,reg AS registerno,rollno FROM students WHERE class = $1 ORDER BY gender DESC,name ASC";
-    const students = await pool.query(selectStudentsByClassQuery,[classCode]);
-    return students;
-}
+// async function getStudentsByClass(classCode){
+//     const selectStudentsByClassQuery = "SELECT name,reg AS registerno,rollno FROM students WHERE class = $1 ORDER BY gender DESC,name ASC";
+//     const students = await pool.query(selectStudentsByClassQuery,[classCode]);
+//     return students;
+// }
 
 //get subject name
 async function getSubjectList(){
@@ -23,14 +23,23 @@ async function getSubjectList(){
 }
 
 async function checkAttendanceRecord(subjectCode,classCode){
-    const selectAttendanceRecordQuery = "SELECT COUNT(reg) FROM attendance WHERE subject = $1 AND classcode = $2 AND date_ = NOW()::date"
-    const attendanceRecord = await pool.query(selectAttendanceRecordQuery,[subjectCode,classCode]);
-    return attendanceRecord;
+    const checkAttendanceRecordQuery = "SELECT reg FROM attendance WHERE subject = $1 AND classcode = $2 AND date_ = NOW()::date"
+    const attendanceChecker = await pool.query(checkAttendanceRecordQuery,[subjectCode,classCode]);
+    if(attendanceChecker.rowCount !== 0){
+        const selectStudentsRecord = "SELECT a.reg,name,rollno,status FROM attendance a JOIN students s ON s.reg = a.reg WHERE subject = $1 AND classcode = $2 AND date_ = NOW()::date"
+        const studentsRecord = await pool.query(selectStudentsRecord,[subjectCode,classCode]);
+        console.log(studentsRecord.rows);
+        return {studentsRecord:studentsRecord,isMarked:true};
+    }
+    
+    const selectStudentsByClassQuery = "SELECT name,reg,rollno FROM students WHERE class = $1 ORDER BY gender DESC,name ASC";
+    const students = await pool.query(selectStudentsByClassQuery,[classCode]);
+    console.log(students.rows);
+    return {studentsRecord:students,isMarked:false};
 }
 
 export{
     getClassCode,
-    getStudentsByClass,
     getSubjectList,
     checkAttendanceRecord
 }

@@ -8,7 +8,7 @@ async function addAttendances(classCode, subjectCode, studentsData) {
 
     values.push(
       classCode,
-      student.registerno,
+      student.reg,
       student.status,
       subjectCode
     );

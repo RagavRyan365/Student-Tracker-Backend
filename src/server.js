@@ -11,7 +11,6 @@ import admin from "./routes/admin.js";
 import 
 {
   getClassCode,
-  getStudentsByClass,
   getSubjectList,
   checkAttendanceRecord
 } 
@@ -45,13 +44,11 @@ app.get('/api/health', (req, res) => {
 //Other Route should come here..................................................................
 
 //Fetching Students list from DB based on "Department,Section, and Year"
-app.get("/api/students/:dept/:sec/:year",async(req,res)=>{
+app.get("/api/fetch/classcode/:dept/:sec/:year",async(req,res)=>{
   const {dept,sec,year} = req.params;
   const classCode = await getClassCode(dept,sec,year);
-  if(classCode.rowCount <= 0)return res.status(400).json({error:"Class not exist"});
-
-  const studentsList = await getStudentsByClass(classCode.rows[0].classcode);
-  return res.status(200).json({list:studentsList.rows,classCode:classCode.rows});
+  if(classCode.rowCount <= 0)return res.status(400).json({error:"class not exist"});
+  return res.status(200).json({classCode:classCode.rows,message:"class code was fetched succussfully"});
 });
 
 //Fetching all subject list from DB
@@ -72,7 +69,7 @@ app.post("/api/mark/attendance", async (req, res) => {
     studentsData.some(
       (student) =>
         !student ||
-        student.registerno == null ||
+        student.reg == null ||
         typeof student.status !== "string" ||
         !student.status.trim()
     )
@@ -88,13 +85,13 @@ app.post("/api/mark/attendance", async (req, res) => {
 });
 
 //Is Attendance Already marked?
-app.get("/api/verify/attendance/:subjectCode/:classCode",async(req,res)=>{
+app.get("/api/fetch/students/:subjectCode/:classCode",async(req,res)=>{
   const {subjectCode,classCode} = req.params;
-  const attendanceChecker = await checkAttendanceRecord(subjectCode,classCode);
-  if(attendanceChecker.rows[0].count === '0'){
-    return res.status(200).json({message:"No attendance marked"});
+  const attendanceRecord = await checkAttendanceRecord(subjectCode,classCode);
+  if(!attendanceRecord.isMarked){
+    return res.status(200).json({isMarked:false,message:"Attendance is not marked yet",studentsData:attendanceRecord.studentsRecord.rows});
   }
-    return res.status(400).json({message:"Attendance is already marked"});
+  return res.status(200).json({isMarked:true,message:"Attendance already marked",studentsData:attendanceRecord.studentsRecord.rows});
 })
 
 // Catch-all 404
